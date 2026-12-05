@@ -1,0 +1,49 @@
+{
+  "learner_label": "예시 학습자",
+  "graph": {
+    "graph_id": "example-backprop",
+    "version": 1,
+    "target_id": "backpropagation",
+    "nodes": [
+      {"id": "function", "name": "함수", "estimated_minutes": 5},
+      {"id": "derivative", "name": "미분", "estimated_minutes": 10},
+      {"id": "partial_derivative", "name": "편미분", "estimated_minutes": 10},
+      {"id": "chain_rule", "name": "연쇄법칙", "estimated_minutes": 15},
+      {"id": "vector_matrix", "name": "벡터와 행렬", "estimated_minutes": 15},
+      {"id": "loss_function", "name": "손실함수", "estimated_minutes": 10},
+      {"id": "gradient_descent", "name": "경사하강법", "estimated_minutes": 15},
+      {"id": "neural_network", "name": "신경망 기초", "estimated_minutes": 20},
+      {"id": "backpropagation", "name": "역전파", "estimated_minutes": 20}
+    ],
+    "edges": [
+      {"from": "function", "to": "derivative", "kind": "required", "evidence_status": "unverified", "sources": []},
+      {"from": "function", "to": "loss_function", "kind": "required", "evidence_status": "unverified", "sources": []},
+      {"from": "derivative", "to": "partial_derivative", "kind": "required", "evidence_status": "unverified", "sources": []},
+      {"from": "derivative", "to": "chain_rule", "kind": "required", "evidence_status": "unverified", "sources": []},
+      {"from": "partial_derivative", "to": "gradient_descent", "kind": "required", "evidence_status": "unverified", "sources": []},
+      {"from": "partial_derivative", "to": "backpropagation", "kind": "required", "evidence_status": "unverified", "sources": []},
+      {"from": "loss_function", "to": "gradient_descent", "kind": "required", "evidence_status": "unverified", "sources": []},
+      {"from": "vector_matrix", "to": "neural_network", "kind": "required", "evidence_status": "unverified", "sources": []},
+      {"from": "chain_rule", "to": "backpropagation", "kind": "required", "evidence_status": "unverified", "sources": []},
+      {"from": "gradient_descent", "to": "backpropagation", "kind": "required", "evidence_status": "unverified", "sources": []},
+      {"from": "neural_network", "to": "backpropagation", "kind": "required", "evidence_status": "unverified", "sources": []}
+    ]
+  },
+  "state": {
+    "session_id": "example-learner",
+    "graph_id": "example-backprop",
+    "graph_version": 1,
+    "state_version": 1,
+    "mastery": [
+      {"concept_id": "function", "status": "mastered", "evidence": ["진단 1번 정답"]},
+      {"concept_id": "derivative", "status": "mastered", "evidence": ["진단 2번 정답"]},
+      {"concept_id": "partial_derivative", "status": "mastered", "evidence": ["진단 2번 정답에서 추정"]},
+      {"concept_id": "vector_matrix", "status": "mastered", "evidence": ["학습자 자기 보고"]},
+      {"concept_id": "neural_network", "status": "mastered", "evidence": ["진단 3번 정답"]},
+      {"concept_id": "gradient_descent", "status": "mastered", "evidence": ["진단 3번 정답에서 추정"]},
+      {"concept_id": "loss_function", "status": "needs_learning", "evidence": ["진단 4번 오답"]},
+      {"concept_id": "chain_rule", "status": "unknown", "evidence": []},
+      {"concept_id": "backpropagation", "status": "unknown", "evidence": []}
+    ]
+  }
+}
