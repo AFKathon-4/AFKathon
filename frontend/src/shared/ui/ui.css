@@ -1,0 +1,154 @@
+@import './tokens.css';
+
+/* 공통 컴포넌트 스타일. 클래스는 kg- 접두사로 다른 팀 스타일과 충돌하지 않게 한다. */
+
+.kg-root {
+  font-family: var(--font-sans);
+  font-size: var(--text-body-md);
+  line-height: var(--leading-body-md);
+  color: var(--color-charcoal);
+}
+
+/* ── Button ── */
+.kg-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: var(--control-height);
+  margin: 0;
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  font-family: var(--font-sans);
+  font-size: var(--text-button);
+  line-height: var(--leading-button);
+  font-weight: var(--weight-button);
+  cursor: pointer;
+  white-space: normal;
+  text-align: center;
+}
+.kg-button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.kg-button--primary { background: var(--color-primary); color: var(--color-on-primary); }
+.kg-button--primary:active { background: var(--color-primary-pressed); }
+.kg-button--secondary { background: var(--color-canvas); color: var(--color-ink); border-color: var(--color-hairline); }
+.kg-button--secondary:active { background: var(--color-surface); }
+.kg-button--danger { background: var(--color-canvas); color: var(--color-error-text); border-color: var(--color-error-border); }
+.kg-button--danger:active { background: var(--color-error-bg); }
+.kg-button:disabled,
+.kg-button[aria-disabled='true'] {
+  background: var(--color-hairline);
+  color: var(--color-steel);
+  border-color: var(--color-hairline);
+  cursor: not-allowed;
+}
+.kg-button--block { width: 100%; }
+
+/* ── TextInput ── */
+.kg-input {
+  width: 100%;
+  min-height: var(--control-height);
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-md);
+  line-height: var(--leading-body-md);
+}
+.kg-input::placeholder { color: var(--color-stone); }
+.kg-input:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent); }
+.kg-input[aria-invalid='true'] { border-color: var(--color-error-base); }
+
+/* ── StatusBadge ── */
+.kg-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xxs);
+  padding: 2px 10px;
+  border: 1px solid;
+  border-radius: var(--radius-full);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.kg-badge::before { content: ''; width: 8px; height: 8px; border-radius: var(--radius-full); background: currentColor; }
+.kg-badge--pending { color: var(--status-pending-text); background: var(--status-pending-bg); border-color: var(--status-pending-border); }
+.kg-badge--needs { color: var(--status-needs-text); background: var(--status-needs-bg); border-color: var(--status-needs-border); }
+.kg-badge--done { color: var(--status-done-text); background: var(--status-done-bg); border-color: var(--status-done-border); }
+
+/* ── Card ── */
+.kg-card {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-xl);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-canvas);
+}
+.kg-card--muted { background: var(--color-surface); border-color: var(--color-surface); }
+.kg-card--highlight { border: 2px solid var(--color-accent); box-shadow: var(--shadow-accent); }
+.kg-card__title {
+  margin: 0 0 var(--space-sm);
+  font-size: var(--text-heading-5);
+  line-height: var(--leading-heading-5);
+  font-weight: var(--weight-heading-5);
+  color: var(--color-ink);
+}
+
+/* ── ChoiceButtonGroup ── */
+.kg-choices { margin: 0; padding: 0; border: 0; min-width: 0; }
+.kg-choices__legend { padding: 0; margin-bottom: var(--space-xs); font-size: var(--text-body-sm); font-weight: var(--weight-medium); color: var(--color-slate); }
+.kg-choices__list { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.kg-choices--vertical .kg-choices__list { flex-direction: column; }
+.kg-choice {
+  min-height: var(--control-height);
+  margin: 0;
+  padding: 8px 16px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-full);
+  background: var(--color-canvas);
+  color: var(--color-steel);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  cursor: pointer;
+}
+.kg-choice[aria-pressed='true'] { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+.kg-choice:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.kg-choice:disabled { cursor: not-allowed; opacity: 0.6; }
+
+/* ── LoadingState ── */
+.kg-loading { display: flex; align-items: center; gap: var(--space-xs); color: var(--color-slate); font-size: var(--text-body-sm); }
+.kg-loading__dot {
+  width: 14px; height: 14px; flex: none;
+  border: 2px solid var(--color-hairline);
+  border-top-color: var(--color-ink);
+  border-radius: var(--radius-full);
+  animation: kg-spin 0.8s linear infinite;
+}
+@keyframes kg-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .kg-loading__dot { animation: none; } }
+
+/* ── ErrorMessage ── */
+.kg-error {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-error-border);
+  border-radius: var(--radius-md);
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-body-sm);
+}
+.kg-error strong { display: block; font-weight: var(--weight-semibold); }
+
+/* ── 모바일 (≤480px): 터치 영역 44px ── */
+@media (max-width: 480px) {
+  .kg-button, .kg-input, .kg-choice { min-height: var(--control-height-mobile); }
+  .kg-card { padding: var(--space-md); }
+}
