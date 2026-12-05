@@ -39,7 +39,13 @@ export function KnowledgeSearch() {
       <form onSubmit={submit}>
         <label>
           목표 개념
-          <input value={target} onChange={event => setTarget(event.target.value)} maxLength={120} required />
+          <input
+            value={target}
+            placeholder="예: 연쇄법칙, 역전파, 그래디언트"
+            onChange={event => setTarget(event.target.value)}
+            maxLength={120}
+            required
+          />
         </label>
         <button disabled={loading || !target.trim()}>{loading ? '검색 중' : '검색'}</button>
       </form>

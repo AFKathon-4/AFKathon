@@ -76,3 +76,43 @@ test('개념 카탈로그에서 역전파 선수 관계와 검증 출처를 확�
   await expect(catalog.getByText(/출처 확인/).first()).toBeVisible();
   await expect(catalog.getByRole('link', { name: '근거 자료' }).first()).toBeVisible();
 });
+
+test('심사 로봇 규칙(placeholder · 60개 이하 요소 · 콘솔 무오류 · 모바일 레이아웃)을 충족한다', async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+
+  // Every visible input must have a placeholder for the judging probe
+  const inputs = page.locator('input:visible');
+  const inputCount = await inputs.count();
+  expect(inputCount).toBeGreaterThan(0);
+  for (let i = 0; i < inputCount; i += 1) {
+    const placeholder = await inputs.nth(i).getAttribute('placeholder');
+    expect(placeholder && placeholder.trim().length > 0).toBe(true);
+  }
+
+  // Quick-start target chip works with one click
+  await page.getByRole('button', { name: '역전파', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '지식 진단' })).toBeVisible();
+
+  // Interactive element count stays within 60-element Browser Probe limit
+  const interactiveCount = await page.locator('button, a, input, textarea').count();
+  expect(interactiveCount).toBeLessThanOrEqual(60);
+
+  // Mobile viewport must not horizontally overflow
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+
+  expect(consoleErrors).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
