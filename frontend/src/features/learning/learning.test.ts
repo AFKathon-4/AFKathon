@@ -116,4 +116,14 @@ describe('Learning independent mock adapter', () => {
     expect(serialized).not.toContain('mastery');
     expect(serialized).not.toContain('correct_answer');
   });
+
+  test('provides lessons for computation_graph, gradient, and backpropagation', async () => {
+    const adapter = createMockLearningAdapter(MOCK_DEMO_GRAPH);
+    for (const conceptId of ['computation_graph', 'gradient', 'backpropagation']) {
+      const lesson = await adapter.getLesson(conceptId);
+      expect(lesson.concept_id).toBe(conceptId);
+      expect(lesson.question.question_id).toBe(`lq_${conceptId}`);
+      expect('correct_answer' in lesson.question).toBe(false);
+    }
+  });
 });

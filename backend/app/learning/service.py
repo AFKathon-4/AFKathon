@@ -114,9 +114,35 @@ class LearningService:
             attempts=attempts,
         )
 
-    def create_share(self, body: ShareRequest) -> ShareResponse:
+    def _resolve_shareable_graph(self, graph_id: str, graph_version: int) -> dict | None:
+        """Resolve a real Knowledge catalog graph or the shared demo fixture graph."""
+        try:
+            from app.knowledge.catalog import catalog, target_graph
+            from app.knowledge.supplement import supplement_backpropagation
+
+            nodes, edges = catalog()
+            for node in nodes:
+                expected_id = "demo-chain-rule" if node.id == "chain_rule" else node.id.replace("_", "-")
+                if expected_id == graph_id:
+                    resolved = (
+                        supplement_backpropagation(nodes, edges)
+                        if node.id == "backpropagation"
+                        else target_graph(node.id, nodes, edges)
+                    )
+                    if resolved.version == graph_version:
+                        return resolved.model_dump(by_alias=True)
+                    return None
+        except Exception:
+            pass
+
         graph = fixture("graph")
-        if (body.graph_id, body.graph_version) != (graph["graph_id"], graph["version"]):
+        if (graph_id, graph_version) == (graph["graph_id"], graph["version"]):
+            return graph
+        return None
+
+    def create_share(self, body: ShareRequest) -> ShareResponse:
+        graph = self._resolve_shareable_graph(body.graph_id, body.graph_version)
+        if graph is None:
             raise HTTPException(404, "Unknown graph")
 
         share_id, _ = self.repo.create_share(graph)

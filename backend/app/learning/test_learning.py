@@ -249,3 +249,84 @@ def test_orm_models_defined_without_db_connection():
     assert LearningAttemptModel.__tablename__ == "learning_attempts"
     assert LearningCompletionModel.__tablename__ == "learning_completions"
     assert SharedGraphModel.__tablename__ == "learning_shared_graphs"
+
+
+@pytest.mark.parametrize(
+    ("concept_id", "expected_qid", "correct_answer"),
+    [
+        (
+            "computation_graph",
+            "lq_computation_graph",
+            "해당 노드의 입력에 대한 출력의 국소 미분(local gradient)",
+        ),
+        ("gradient", "lq_gradient", "(2x + 2y, 2x)"),
+        ("backpropagation", "lq_backpropagation", "연쇄법칙(Chain Rule)"),
+    ],
+)
+def test_extended_catalog_lessons_and_answers(concept_id, expected_qid, correct_answer):
+    lesson = client.get(f"{API}/learning/{concept_id}")
+    assert lesson.status_code == 200
+    body = lesson.json()
+    assert body["concept_id"] == concept_id
+    assert body["question"]["question_id"] == expected_qid
+    assert "correct_answer" not in body["question"]
+
+    ans = client.post(
+        f"{API}/learning/answer",
+        json={
+            "session_id": f"ext-{concept_id}",
+            "question_id": expected_qid,
+            "concept_id": concept_id,
+            "answer": correct_answer,
+            "attempt_id": f"att-{concept_id}",
+        },
+    )
+    assert ans.status_code == 200
+    assert ans.json()["correct"] is True
+
+
+def test_share_supports_real_knowledge_graphs():
+    gen = client.post(f"{API}/graph/generate", json={"target": "역전파"})
+    assert gen.status_code == 200
+    graph = gen.json()
+    assert graph["graph_id"] == "backpropagation"
+
+    created = client.post(
+        f"{API}/share",
+        json={
+            "session_id": "sender-backprop-session",
+            "graph_id": graph["graph_id"],
+            "graph_version": graph["version"],
+        },
+    )
+    assert created.status_code == 200
+    share_id = created.json()["share_id"]
+
+    fetched = client.get(f"{API}/share/{share_id}")
+    assert fetched.status_code == 200
+    public_body = fetched.json()
+    assert public_body["target_id"] == "backpropagation"
+    assert public_body["graph"]["graph_id"] == "backpropagation"
+    node_ids = {n["id"] for n in public_body["graph"]["nodes"]}
+    assert {"computation_graph", "chain_rule", "backpropagation"}.issubset(node_ids)
+    assert "sender-backprop-session" not in fetched.text
+
+
+def test_health_and_api_mode_configuration(monkeypatch):
+    from app.main import resolve_api_mode
+
+    monkeypatch.setenv("API_MODE", "live")
+    monkeypatch.setenv("AI_PROVIDER", "mock")
+    assert resolve_api_mode() == "live"
+    res = client.get("/health")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["status"] == "ok"
+    assert body["mode"] == "live"
+    assert body["ai_provider"] == "mock"
+    assert isinstance(body["db_configured"], bool)
+
+    monkeypatch.setenv("API_MODE", "invalid_mode")
+    with pytest.raises(RuntimeError):
+        resolve_api_mode()
+

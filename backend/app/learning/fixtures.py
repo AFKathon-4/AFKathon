@@ -102,6 +102,72 @@ LEARNING_LESSONS: dict[str, dict[str, Any]] = {
             "explanation": "바깥 함수 u³을 미분한 3(2x + 1)²에 안쪽 함수 2x + 1의 미분 2를 곱해 6(2x + 1)²가 된다.",
         },
     },
+    "computation_graph": {
+        "concept_id": "computation_graph",
+        "explanation": (
+            "계산 그래프는 수식의 각 연산을 노드(node)로, 중간 값의 흐름을 방향 간선(edge)으로 표현한 방향 비순환 그래프(DAG)다. "
+            "순전파(forward pass)에서는 입력에서 출력 방향으로 값을 계산하고, 역전파(backward pass)에서는 각 노드의 국소 미분을 거꾸로 전달한다."
+        ),
+        "examples": [
+            "z = (x + y) · w는 덧셈 노드 a = x + y와 곱셈 노드 z = a · w 두 단계로 분해할 수 있다.",
+            "곱셈 노드 z = a · w에서 국소 미분은 ∂z/∂a = w, ∂z/∂w = a이다.",
+        ],
+        "question": {
+            "question_id": "lq_computation_graph",
+            "concept_id": "computation_graph",
+            "prompt": "계산 그래프에서 각 연산 노드가 역전파를 위해 활용하는 핵심 값은?",
+            "options": [
+                "해당 노드의 입력에 대한 출력의 국소 미분(local gradient)",
+                "모든 입력 변수의 평균값",
+            ],
+            "correct_answer": "해당 노드의 입력에 대한 출력의 국소 미분(local gradient)",
+            "explanation": "계산 그래프의 각 노드는 상류(upstream) 기울기에 자신의 국소 미분을 곱해 하류로 전달한다.",
+        },
+    },
+    "gradient": {
+        "concept_id": "gradient",
+        "explanation": (
+            "그래디언트(∇f)는 다변수 함수 f(x₁, x₂, …, xₙ)를 각 입력 변수에 대해 편미분한 값을 모아 만든 벡터다. "
+            "그래디언트 방향은 함수값이 가장 가파르게 증가하는 방향이며, 경사하강법에서는 반대 방향(-∇f)으로 파라미터를 갱신한다."
+        ),
+        "examples": [
+            "f(x, y) = x² + 3y의 그래디언트는 ∇f(x, y) = (2x, 3)이다.",
+            "손실 함수 L(w₁, w₂)을 줄이려면 각 가중치를 wᵢ ← wᵢ - η · (∂L/∂wᵢ)로 이동한다.",
+        ],
+        "question": {
+            "question_id": "lq_gradient",
+            "concept_id": "gradient",
+            "prompt": "f(x, y) = x² + 2xy의 그래디언트 ∇f(x, y)는?",
+            "options": [
+                "(2x + 2y, 2x)",
+                "(2x, 2y)",
+            ],
+            "correct_answer": "(2x + 2y, 2x)",
+            "explanation": "x에 대한 편미분은 2x + 2y이고 y에 대한 편미분은 2x이므로 ∇f(x, y) = (2x + 2y, 2x)이다.",
+        },
+    },
+    "backpropagation": {
+        "concept_id": "backpropagation",
+        "explanation": (
+            "역전파(Backpropagation)는 계산 그래프의 출력(손실)에서 입력(파라미터) 방향으로 연쇄법칙을 반복 적용해 "
+            "모든 파라미터에 대한 손실의 그래디언트를 효율적으로 계산하는 알고리즘이다."
+        ),
+        "examples": [
+            "L = (ŷ - y)², ŷ = wx + b일 때 ∂L/∂w = (∂L/∂ŷ) · (∂ŷ/∂w) = 2(ŷ - y) · x",
+            "중간 노드의 상류 기울기를 재사용하므로 파라미터마다 미분을 처음부터 다시 계산하지 않는다.",
+        ],
+        "question": {
+            "question_id": "lq_backpropagation",
+            "concept_id": "backpropagation",
+            "prompt": "역전파 알고리즘이 계산 그래프를 출력에서 입력 방향으로 거슬러 올라가며 반복 적용하는 미분 법칙은?",
+            "options": [
+                "연쇄법칙(Chain Rule)",
+                "로피탈의 정리(L'Hôpital's Rule)",
+            ],
+            "correct_answer": "연쇄법칙(Chain Rule)",
+            "explanation": "역전파는 출력에서 각 노드로 기울기를 전파할 때 상류 기울기와 국소 미분을 곱하는 연쇄법칙을 사용한다.",
+        },
+    },
 }
 
 
@@ -132,9 +198,17 @@ def get_lesson_fixture(concept_id: str) -> dict[str, Any] | None:
 
 
 def concept_exists(concept_id: str) -> bool:
-    """Return True if concept_id exists in learning fixtures or the shared graph."""
+    """Return True if concept_id exists in learning fixtures, knowledge catalog, or shared graph."""
     if concept_id in LEARNING_LESSONS:
         return True
+    try:
+        from app.knowledge.catalog import catalog
+
+        nodes, _ = catalog()
+        if any(node.id == concept_id for node in nodes):
+            return True
+    except Exception:
+        pass
     graph = fixture("graph")
     return any(node["id"] == concept_id for node in graph.get("nodes", []))
 
