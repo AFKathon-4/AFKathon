@@ -174,21 +174,32 @@ def choose_turn(session, graph, state, path, event):
     )
 
 
+def pending_lesson(session, body):
+    if not session or not session.get("adaptive"):
+        raise HTTPException(404, "AI 학습 세션을 찾을 수 없습니다.")
+    previous = session["answered"].get(body.question_id)
+    if previous is not None:
+        if previous != body.model_dump():
+            raise HTTPException(409, "이 문항에 이미 다른 답변을 제출했습니다.")
+        return None
+    lesson = session["lesson"]
+    if not lesson or lesson["id"] != body.question_id or body.option >= len(lesson["options"]):
+        raise HTTPException(409, "현재 진단 문항과 답변이 일치하지 않습니다.")
+    return lesson
+
+
 @router.post("/{session_id}/answer")
 def answer(session_id: str, body: Answer):
     try:
         with transaction(session_id) as session:
-            if not session or not session.get("adaptive"):
-                raise HTTPException(404, "AI 학습 세션을 찾을 수 없습니다.")
-            previous = session["answered"].get(body.question_id)
-            if previous is not None:
-                if previous != body.model_dump():
-                    raise HTTPException(409, "이 문항에 이미 다른 답변을 제출했습니다.")
+            lesson = pending_lesson(session, body)
+            if lesson is None:
                 return public(session)
-            lesson = session["lesson"]
-            if not lesson or lesson["id"] != body.question_id or body.option >= len(lesson["options"]):
-                raise HTTPException(409, "현재 진단 문항과 답변이 일치하지 않습니다.")
-            return advance(session, body, lesson)
+        advance(session, body, lesson)
+        with transaction(session_id) as current:
+            if pending_lesson(current, body) is not None:
+                current.update(session)
+            return public(current)
     except (client.AIError, ValidationError, ValueError) as failure:
         raise HTTPException(503, "다음 문항이나 경로를 생성하지 못했습니다. 같은 답변으로 다시 시도해 주세요.") from failure
 
@@ -245,4 +256,3 @@ def advance(session, body, lesson):
         "history": [*session["history"][-4:], event],
     })
     session["answered"][body.question_id] = body.model_dump()
-    return public(session)

@@ -57,6 +57,7 @@ def transaction(session_id: str, initial: dict | None = None):
         current = copy.deepcopy(row.payload) if row else None
         yield current
         if row is not None and current is not None:
+            row.graph_version = current["state"]["graph_version"]
             row.state_version = current["state"]["state_version"]
             row.payload = current
 
