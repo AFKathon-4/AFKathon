@@ -23,7 +23,8 @@ const HTTP_MESSAGES: Record<number, string> = {
 
 /**
  * 예외 객체를 사람이 읽을 수 있는 문장으로 바꾼다.
- * shared/api.ts가 던지는 "API 409: {...}" 형식과 {error:{message}} 본문을 처리한다.
+ * shared/api.ts는 서버의 error.message(없으면 한국어 기본 문구)를 그대로 던진다.
+ * 한국어 문장은 그대로 쓰고, 영어 원문은 일반 문구로 바꾼다. 예전 "API 409: {...}" 형식도 계속 처리한다.
  */
 export function toErrorMessage(error: unknown): string {
   const raw = error instanceof Error ? error.message : typeof error === 'string' ? error : '';
@@ -39,6 +40,8 @@ export function toErrorMessage(error: unknown): string {
     }
     return HTTP_MESSAGES[status] ?? (status >= 500 ? '서버에 문제가 생겼습니다. 잠시 후 다시 시도해 주세요.' : '요청을 처리하지 못했습니다.');
   }
-  if (/failed to fetch|networkerror/i.test(raw)) return '서버에 연결할 수 없습니다. 네트워크 상태를 확인해 주세요.';
+  if (/failed to fetch|networkerror|load failed/i.test(raw)) return '서버에 연결할 수 없습니다. 네트워크 상태를 확인해 주세요.';
+  if (/[가-힣]/.test(raw)) return raw.trim();
+  if (raw.trim()) return '요청을 처리하지 못했습니다. 다시 시도해 주세요.';
   return '알 수 없는 문제가 생겼습니다. 다시 시도해 주세요.';
 }
