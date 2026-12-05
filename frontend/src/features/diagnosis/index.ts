@@ -9,3 +9,6 @@ export {DiagnosisPanel} from './DiagnosisPanel';
 export const applyLearningResult=(session_id:string,concept_id:string,attempt_id:string)=>api<Diagnosis>('/diagnosis/learning-result',{session_id,concept_id,attempt_id});
 export const getDiagnosis=(session_id:string)=>api<Diagnosis>('/diagnosis/sessions/'+encodeURIComponent(session_id));
 export const createDiagnosis=(g:Graph)=>api<Diagnosis>('/diagnosis/start',{graph_id:g.graph_id,graph_version:g.version});
+
+export {validCompletedConcepts,transitionFromDiagnosis,handleLearningEvaluation,submitDiagnosisAndUpdatePath,updateMasteryAndPath} from './integration';
+export type {EvaluationReference,DiagnosisRerouteReason,DiagnosisTransition,PathChange} from './integration';

@@ -30,3 +30,11 @@ Use a dedicated disposable PostgreSQL database (not the deployed user database).
 DIAGNOSIS_TEST_DATABASE_URL='postgresql+psycopg://user:password@localhost/test_db' PYTHONPATH=. pytest -q app/diagnosis/test_postgres.py
 ```
 The test applies the Diagnosis migration, writes and rereads a unique session, checks attempt idempotency and removes only its own row. Without the dedicated URL it is explicitly skipped.
+
+## 통합 담당자용 연결 규격
+- Knowledge의 /graph/generate 응답 Graph를 원본으로 유지하고 createDiagnosis(graph)로 시작한다. Navigation의 example-backprop fixture를 실제 진단에 사용하지 않는다.
+- frontend/src/features/diagnosis/integration.ts의 handleLearningEvaluation(graph, previousPath, handoff, completedConcepts)를 LearningWorkspace.onEvaluationResult에 연결한다. handoff의 correct는 신뢰하지 않고 서버 기록을 조회한다. 반환 diagnosis에 question이 있으면 DiagnosisPanel을 표시하며 경로 재계산은 마지막 추가 진단까지 보류한다.
+- DiagnosisPanel의 onAnswer는 submitDiagnosisAndUpdatePath(graph, attempt, previousPath, completedConcepts), onUpdate는 updateMasteryAndPath를 사용한다. 반환되는 diagnosis, path, completedConcepts를 화면 상태에 반영한다. 초기 진단은 previousPath=null로 시작한다. NavigationPath 타입을 제네릭으로 전달하면 팀원 3의 확장 필드도 보존한다.
+- 완료 개념 목록은 항상 최신 mastery가 mastered인 개념만 남긴다. 추가 진단의 오답으로 상태가 needs_learning으로 바뀌면 이전 완료 기록이 있더라도 재학습 경로로 복귀한다.
+- 앱 shell/PathScreen 자체의 연결은 소유 담당자가 적용한다. Learning에 없는 계산 그래프, 그래디언트, 역전파 콘텐츠는 팀원 4 구현이 필요하다.
+- backend/app/diagnosis/test_integration.py는 실제 FastAPI 라우터를 사용하여 Knowledge→Diagnosis→Navigation→Learning→오답→추가 진단→재계산→정답 후 복구를 검증한다. 현재 main Navigation과 PR #4의 공통 응답 계약 모두를 대상으로 작성했으나 병합 후 다시 실행해야 한다. frontend integration.test.ts는 호출 계약과 완료 목록 필터링을 검증한다.
