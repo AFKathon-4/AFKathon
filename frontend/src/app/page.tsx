@@ -1,19 +1,26 @@
 'use client';
 
 import { useState } from 'react';
-import { api } from '../shared/api';
-import type { Diagnosis, Graph, Path, Question, State } from '../shared/contracts';
-import { answerDiagnosis, remediate, startDiagnosis } from '../features/diagnosis';
+import type { Diagnosis, Graph, Path, Question, State, Status } from '../shared/contracts';
+import {
+  DiagnosisPanel,
+  createDiagnosis,
+  handleLearningEvaluation,
+  submitDiagnosisAndUpdatePath,
+  updateMasteryAndPath,
+} from '../features/diagnosis';
 import { generateGraph } from '../features/knowledge';
 import { KnowledgeSearch } from '../features/knowledge/KnowledgeSearch';
 import { LearningWorkspace, type EvaluationHandoff } from '../features/learning';
-import { generatePath, recalculate } from '../features/navigation';
+import { PathScreen, diagnosisStateAdapter } from '../features/navigation';
 
 export default function Home() {
   const [target, setTarget] = useState('연쇄법칙');
   const [graph, setGraph] = useState<Graph>();
   const [diag, setDiag] = useState<Diagnosis>();
   const [path, setPath] = useState<Path>();
+  const [pathInitialState, setPathInitialState] = useState<State>();
+  const [completedConcepts, setCompletedConcepts] = useState<string[]>([]);
   const [pathDiff, setPathDiff] = useState<{ added: string[]; removed: string[] } | null>(null);
   const [showCatalog, setShowCatalog] = useState(false);
   const [error, setError] = useState('');
@@ -32,10 +39,12 @@ export default function Home() {
   }
 
   async function startWithGraph(g: Graph) {
-    const d = await startDiagnosis(crypto.randomUUID(), g);
+    const d = await createDiagnosis(g);
     setGraph(g);
     setDiag(d);
     setPath(undefined);
+    setPathInitialState(undefined);
+    setCompletedConcepts([]);
     setPathDiff(null);
   }
 
@@ -46,55 +55,80 @@ export default function Home() {
 
   async function submitDiagnosis(q: Question, answer: string) {
     if (!diag || !graph) return;
-    const d = await answerDiagnosis({
-      session_id: diag.state.session_id,
-      question_id: q.question_id,
-      concept_id: q.concept_id,
-      answer,
-      attempt_id: crypto.randomUUID(),
-    });
-    setDiag(d);
-    if (!d.question) {
-      if (path) {
-        const updated = await recalculate(graph, d.state, path);
-        setPath(updated.path);
-        setPathDiff({ added: updated.added_concepts, removed: updated.removed_concepts });
-      } else {
-        setPath(await generatePath(graph, d.state));
-        setPathDiff(null);
+    const transition = await submitDiagnosisAndUpdatePath(
+      graph,
+      {
+        session_id: diag.state.session_id,
+        question_id: q.question_id,
+        concept_id: q.concept_id,
+        answer,
+        attempt_id: crypto.randomUUID(),
+      },
+      path ?? null,
+      completedConcepts,
+    );
+    setDiag(transition.diagnosis);
+    setCompletedConcepts(transition.completedConcepts);
+    if (transition.path) {
+      setPath(transition.path);
+      if (!pathInitialState) {
+        setPathInitialState(transition.diagnosis.state);
       }
+    }
+    if (transition.change) {
+      setPathDiff({
+        added: transition.change.added_concepts,
+        removed: transition.change.removed_concepts,
+      });
+    }
+  }
+
+  async function handleManualMasteryUpdate(conceptId: string, status: Status) {
+    if (!diag || !graph) return;
+    const transition = await updateMasteryAndPath(
+      graph,
+      diag,
+      conceptId,
+      status,
+      path ?? null,
+      completedConcepts,
+    );
+    setDiag(transition.diagnosis);
+    setCompletedConcepts(transition.completedConcepts);
+    if (transition.path) {
+      setPath(transition.path);
+    }
+    if (transition.change) {
+      setPathDiff({
+        added: transition.change.added_concepts,
+        removed: transition.change.removed_concepts,
+      });
     }
   }
 
   async function handleEvaluationResult(handoff: EvaluationHandoff) {
     if (!diag || !graph || !path) return;
-    if (!handoff.correct) {
-      const nextDiag = await remediate(
-        handoff.session_id,
-        handoff.concept_id,
-        handoff.attempt_id,
-      );
-      setDiag(nextDiag);
-      return;
-    }
-
-    const updatedState = await api<State>(
-      '/diagnosis/state',
+    const transition = await handleLearningEvaluation(
+      graph,
+      path,
       {
         session_id: handoff.session_id,
         concept_id: handoff.concept_id,
-        status: 'mastered',
-        state_version: diag.state.state_version,
+        attempt_id: handoff.attempt_id,
       },
-      'PATCH',
+      completedConcepts,
     );
-    setDiag({ ...diag, state: updatedState });
-    const recalculated = await recalculate(graph, updatedState, path);
-    setPath(recalculated.path);
-    setPathDiff({
-      added: recalculated.added_concepts,
-      removed: recalculated.removed_concepts,
-    });
+    setDiag(transition.diagnosis);
+    setCompletedConcepts(transition.completedConcepts);
+    if (transition.path) {
+      setPath(transition.path);
+    }
+    if (transition.change) {
+      setPathDiff({
+        added: transition.change.added_concepts,
+        removed: transition.change.removed_concepts,
+      });
+    }
   }
 
   return (
@@ -123,21 +157,14 @@ export default function Home() {
 
       {showCatalog && <KnowledgeSearch />}
 
-      {diag?.question && (
-        <section aria-label="지식 진단">
-          <h2>지식 진단</h2>
-          <p>{diag.question.prompt}</p>
-          {diag.question.options.map((o) => (
-            <button
-              key={o}
-              type="button"
-              disabled={busy}
-              onClick={() => run(() => submitDiagnosis(diag.question!, o))}
-            >
-              {o}
-            </button>
-          ))}
-        </section>
+      {diag && graph && (
+        <DiagnosisPanel
+          diagnosis={diag}
+          graph={graph}
+          busy={busy}
+          onAnswer={(q, ans) => run(() => submitDiagnosis(q, ans))}
+          onUpdate={(conceptId, status) => run(() => handleManualMasteryUpdate(conceptId, status))}
+        />
       )}
 
       {pathDiff && (pathDiff.added.length > 0 || pathDiff.removed.length > 0) && (
@@ -154,6 +181,24 @@ export default function Home() {
           onEvaluationResult={(handoff) => run(() => handleEvaluationResult(handoff))}
           onStartSharedDiagnosis={(sharedGraph) => run(() => startWithGraph(sharedGraph))}
         />
+      )}
+
+      {path && graph && pathInitialState && (
+        <section aria-label="상세 경로 및 선수 관계 그래프">
+          <PathScreen
+            key={`${graph.graph_id}:${path.session_id}`}
+            graph={graph}
+            initialState={pathInitialState}
+            adapter={diagnosisStateAdapter}
+            completedConcepts={completedConcepts}
+            onChange={(nextState, nextPath) => {
+              if (nextState.state_version > (diag?.state.state_version ?? 0)) {
+                setDiag((prev) => (prev ? { ...prev, state: nextState } : prev));
+                setPath(nextPath);
+              }
+            }}
+          />
+        </section>
       )}
     </main>
   );

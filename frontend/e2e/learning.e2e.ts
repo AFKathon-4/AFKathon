@@ -8,11 +8,13 @@ test('예시 진단에서 학습 오답을 재진단하고 경로를 갱신한�
     await button(answer).click();
   }
   await expect(page.getByText(/예상 40분 → 25분/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: '선수 관계 그래프' })).toBeVisible();
   await button('합성함수').click();
   await button('x² + 3').click();
-  await expect(page.getByText('함수의 정의는?')).toBeVisible();
-  await button('입력마다 출력 하나').click();
+  await expect(page.getByText('f(x)=x²에서 f(3)의 값은?')).toBeVisible();
+  await button('6').click();
   await expect(page.getByText(/경로 버전 2/)).toBeVisible();
+  await expect(page.getByText(/예상 40분 → 30분/)).toBeVisible();
 });
 
 test('미지원 목표 안내 후 예시 진단을 시작할 수 있다', async ({ page }) => {

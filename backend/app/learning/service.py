@@ -19,7 +19,12 @@ from app.learning.fixtures import (
     find_fixture_question,
     get_lesson_fixture,
 )
-from app.learning.repository import ConflictError, InMemoryLearningRepository
+from app.learning.repository import (
+    AdaptiveLearningRepository,
+    ConflictError,
+    InMemoryLearningRepository,
+    SqlAlchemyLearningRepository,
+)
 from app.learning.schemas import (
     AnswerResult,
     CompleteRequest,
@@ -38,8 +43,11 @@ from app.shared.fixtures import fixture
 
 
 class LearningService:
-    def __init__(self, repo: InMemoryLearningRepository | None = None) -> None:
-        self.repo = repo or InMemoryLearningRepository()
+    def __init__(
+        self,
+        repo: AdaptiveLearningRepository | InMemoryLearningRepository | SqlAlchemyLearningRepository | None = None,
+    ) -> None:
+        self.repo = repo or AdaptiveLearningRepository()
 
     def get_lesson(self, concept_id: str) -> LessonResponse:
         mock_lesson = get_lesson_fixture(concept_id)

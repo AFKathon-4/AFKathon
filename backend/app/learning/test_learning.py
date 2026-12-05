@@ -330,3 +330,88 @@ def test_health_and_api_mode_configuration(monkeypatch):
     with pytest.raises(RuntimeError):
         resolve_api_mode()
 
+
+def test_sqlalchemy_learning_repository_persists_attempts_completions_and_shares():
+    from sqlalchemy import create_engine
+
+    from app.learning.models import LearningBase
+    from app.learning.repository import ConflictError, SqlAlchemyLearningRepository
+    from app.learning.schemas import AnswerResult
+
+    db_engine = create_engine("sqlite:///:memory:")
+    LearningBase.metadata.create_all(db_engine)
+    repo = SqlAlchemyLearningRepository(engine_factory=lambda: db_engine)
+
+    payload = {
+        "session_id": "sql-s1",
+        "question_id": "lq_chain_rule",
+        "concept_id": "chain_rule",
+        "answer": "6(2x + 1)²",
+        "attempt_id": "sql-att-1",
+    }
+    expected = AnswerResult(
+        correct=True,
+        explanation="바깥 미분 × 안쪽 미분",
+        concept_id="chain_rule",
+        attempt_id="sql-att-1",
+    )
+    first = repo.get_or_record_attempt(
+        session_id="sql-s1",
+        attempt_id="sql-att-1",
+        payload=payload,
+        result=expected,
+    )
+    assert first == expected
+
+    # Idempotent retry
+    retry = repo.get_or_record_attempt(
+        session_id="sql-s1",
+        attempt_id="sql-att-1",
+        payload=payload,
+        result=expected,
+    )
+    assert retry == expected
+    assert len(repo.list_session_attempts("sql-s1")) == 1
+
+    # Conflict mismatch
+    with pytest.raises(ConflictError):
+        repo.get_or_record_attempt(
+            session_id="sql-s1",
+            attempt_id="sql-att-1",
+            payload={**payload, "answer": "wrong"},
+            result=expected,
+        )
+
+    # Completion persistence + idempotency
+    c1 = repo.get_or_record_completion(
+        session_id="sql-s1",
+        attempt_id="sql-comp-1",
+        concept_id="chain_rule",
+        elapsed_seconds=95,
+    )
+    c1_retry = repo.get_or_record_completion(
+        session_id="sql-s1",
+        attempt_id="sql-comp-1",
+        concept_id="chain_rule",
+        elapsed_seconds=95,
+    )
+    assert c1_retry == c1
+    assert len(repo.list_session_completions("sql-s1")) == 1
+
+    # Share persistence + privacy stripping
+    share_id, _ = repo.create_share(
+        {
+            "graph_id": "demo-chain-rule",
+            "version": 1,
+            "target_id": "chain_rule",
+            "session_id": "should-be-stripped",
+            "nodes": [{"id": "chain_rule", "name": "연쇄법칙", "estimated_minutes": 15}],
+            "edges": [],
+        }
+    )
+    loaded = repo.get_share(share_id)
+    assert loaded is not None
+    assert loaded["graph_id"] == "demo-chain-rule"
+    assert "session_id" not in loaded
+
+
