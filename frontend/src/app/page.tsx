@@ -7,7 +7,7 @@ import {generatePath,recalculate} from '../features/navigation';
 import {getLesson,answerLesson} from '../features/learning';
 export default function Home(){
  const [target,setTarget]=useState('연쇄법칙'),[graph,setGraph]=useState<Graph>(),[diag,setDiag]=useState<Diagnosis>(),[path,setPath]=useState<Path>(),[lesson,setLesson]=useState<Lesson>(),[error,setError]=useState(''),[busy,setBusy]=useState(false),[feedback,setFeedback]=useState('');
- async function run(fn:()=>Promise<void>){setBusy(true);setError('');try{await fn()}catch(e){setError(String(e))}finally{setBusy(false)}}
+ async function run(fn:()=>Promise<void>){setBusy(true);setError('');try{await fn()}catch(e){setError(e instanceof Error ? e.message : '요청을 처리하지 못했습니다.')}finally{setBusy(false)}}
  async function start(t:string){const g=await generateGraph(t);const d=await startDiagnosis(crypto.randomUUID(),g);setGraph(g);setDiag(d);setPath(undefined);setLesson(undefined);setFeedback('')}
  async function submit(q:Question,answer:string){if(!diag||!graph)return;const d=await answerDiagnosis({session_id:diag.state.session_id,question_id:q.question_id,concept_id:q.concept_id,answer,attempt_id:crypto.randomUUID()});setDiag(d);if(!d.question){setPath(path?(await recalculate(graph,d.state,path)).path:await generatePath(graph,d.state));setLesson(undefined)}}
  async function assess(q:Question,answer:string){if(!diag)return;const attempt_id=crypto.randomUUID();const r=await answerLesson({session_id:diag.state.session_id,question_id:q.question_id,concept_id:q.concept_id,answer,attempt_id});setFeedback(r.explanation);if(!r.correct){setDiag(await remediate(diag.state.session_id,q.concept_id,attempt_id));setLesson(undefined)}}
