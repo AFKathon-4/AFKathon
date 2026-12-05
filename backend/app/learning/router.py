@@ -1,53 +1,49 @@
-from uuid import uuid4
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+"""FastAPI router for the Learning module (/api/v1)."""
+
+from fastapi import APIRouter
+
+from app.learning.schemas import (
+    AnswerResult,
+    CompleteRequest,
+    CompleteResponse,
+    LessonResponse,
+    PublicShareResponse,
+    SessionLearningRecordsResponse,
+    ShareRequest,
+    ShareResponse,
+)
+from app.learning.service import LearningService
 from app.shared.contracts import Attempt
-from app.shared.fixtures import fixture
 
-router = APIRouter()
-records = {}
-shares = {}
+router = APIRouter(tags=["learning"])
+service = LearningService()
 
-@router.get('/learning/{concept_id}')
-def lesson(concept_id: str):
-    q = next((q for q in fixture('questions') if q['concept_id']==concept_id),None)
-    if not q:
-        raise HTTPException(404,'Unknown lesson')
-    return {'concept_id':concept_id,'explanation':q['explanation'],'examples':q['examples'],'question':{k:q[k] for k in ['question_id','concept_id','prompt','options']}}
 
-@router.post('/learning/answer')
-def answer(body: Attempt):
-    q = next((q for q in fixture('questions') if (q['question_id'],q['concept_id'])==(body.question_id,body.concept_id)),None)
-    if not q:
-        raise HTTPException(404,'Unknown question')
-    return dict(correct=body.answer==q['correct_answer'],explanation=q['explanation'],concept_id=body.concept_id,attempt_id=body.attempt_id)
+@router.get("/learning/{concept_id}", response_model=LessonResponse)
+def lesson(concept_id: str) -> LessonResponse:
+    return service.get_lesson(concept_id)
 
-class Complete(BaseModel):
-    session_id: str
-    concept_id: str
-    elapsed_seconds: int = Field(ge=0)
-    attempt_id: str
 
-@router.post('/learning/complete')
-def complete(body: Complete):
-    return records.setdefault((body.session_id,body.attempt_id),dict(record_id=str(uuid4()),elapsed_seconds=body.elapsed_seconds))
+@router.post("/learning/answer", response_model=AnswerResult)
+def answer(body: Attempt) -> AnswerResult:
+    return service.submit_answer(body)
 
-class Share(BaseModel):
-    session_id: str
-    graph_id: str
-    graph_version: int
 
-@router.post('/share')
-def share(body: Share):
-    graph=fixture('graph')
-    if (body.graph_id,body.graph_version)!=(graph['graph_id'],graph['version']):
-        raise HTTPException(404,'Unknown graph')
-    sid=str(uuid4())
-    shares[sid]=graph
-    return {'share_id':sid,'url':f'/share/{sid}'}
+@router.post("/learning/complete", response_model=CompleteResponse)
+def complete(body: CompleteRequest) -> CompleteResponse:
+    return service.complete_lesson(body)
 
-@router.get('/share/{share_id}')
-def get_share(share_id: str):
-    if share_id not in shares:
-        raise HTTPException(404,'Unknown share')
-    return {'graph':shares[share_id]}
+
+@router.get("/learning/sessions/{session_id}/records", response_model=SessionLearningRecordsResponse)
+def session_records(session_id: str) -> SessionLearningRecordsResponse:
+    return service.get_session_records(session_id)
+
+
+@router.post("/share", response_model=ShareResponse)
+def share(body: ShareRequest) -> ShareResponse:
+    return service.create_share(body)
+
+
+@router.get("/share/{share_id}", response_model=PublicShareResponse)
+def get_share(share_id: str) -> PublicShareResponse:
+    return service.get_share(share_id)
