@@ -1,0 +1,317 @@
+{
+ "_note": "Metacademy 태그의 한국어 표시명·검색어(팀 작성). 첫 항목을 화면 이름으로 쓴다.",
+ "aliases": {
+  "backpropagation": [
+   "역전파"
+  ],
+  "bayes_rule": [
+   "베이즈 정리",
+   "베이즈 규칙"
+  ],
+  "chain_rule": [
+   "연쇄법칙(다변수)",
+   "다변수 연쇄법칙"
+  ],
+  "gradient": [
+   "그래디언트",
+   "기울기 벡터"
+  ],
+  "gradient_descent": [
+   "경사하강법"
+  ],
+  "stochastic_gradient_descent": [
+   "확률적 경사하강법",
+   "SGD"
+  ],
+  "partial_derivatives": [
+   "편미분"
+  ],
+  "linear_regression": [
+   "선형 회귀"
+  ],
+  "logistic_regression": [
+   "로지스틱 회귀"
+  ],
+  "principal_component_analysis": [
+   "주성분 분석",
+   "PCA"
+  ],
+  "k_means": [
+   "k-평균",
+   "K-평균 군집"
+  ],
+  "k_nearest_neighbors": [
+   "k-최근접 이웃",
+   "KNN"
+  ],
+  "naive_bayes": [
+   "나이브 베이즈"
+  ],
+  "decision_trees": [
+   "결정 트리",
+   "의사결정나무"
+  ],
+  "support_vector_machine": [
+   "서포트 벡터 머신",
+   "SVM"
+  ],
+  "kernel_trick": [
+   "커널 트릭"
+  ],
+  "feed_forward_neural_nets": [
+   "순방향 신경망",
+   "피드포워드 신경망"
+  ],
+  "convolutional_nets": [
+   "합성곱 신경망",
+   "CNN"
+  ],
+  "perceptron": [
+   "퍼셉트론"
+  ],
+  "maximum_likelihood": [
+   "최대우도추정",
+   "최대 가능도",
+   "MLE"
+  ],
+  "map_parameter_estimation": [
+   "MAP 추정",
+   "최대 사후 확률 추정"
+  ],
+  "expectation_maximization": [
+   "EM 알고리즘",
+   "기댓값 최대화"
+  ],
+  "hidden_markov_models": [
+   "은닉 마르코프 모델",
+   "HMM"
+  ],
+  "markov_chains": [
+   "마르코프 체인"
+  ],
+  "markov_chain_monte_carlo": [
+   "마르코프 체인 몬테카를로",
+   "MCMC"
+  ],
+  "gibbs_sampling": [
+   "깁스 샘플링"
+  ],
+  "metropolis_hastings": [
+   "메트로폴리스-헤이스팅스"
+  ],
+  "bayesian_networks": [
+   "베이지안 네트워크"
+  ],
+  "conditional_probability": [
+   "조건부 확률"
+  ],
+  "probability": [
+   "확률"
+  ],
+  "gaussian_distribution": [
+   "정규분포",
+   "가우시안 분포"
+  ],
+  "multivariate_gaussian_distribution": [
+   "다변량 정규분포"
+  ],
+  "expectation_and_variance": [
+   "기댓값과 분산"
+  ],
+  "covariance": [
+   "공분산"
+  ],
+  "covariance_matrices": [
+   "공분산 행렬"
+  ],
+  "central_limit_theorem": [
+   "중심극한정리"
+  ],
+  "binomial_distribution": [
+   "이항분포"
+  ],
+  "poisson_distribution": [
+   "포아송 분포"
+  ],
+  "entropy": [
+   "엔트로피"
+  ],
+  "kl_divergence": [
+   "KL 발산",
+   "쿨백-라이블러 발산"
+  ],
+  "mutual_information": [
+   "상호정보량"
+  ],
+  "eigenvalues_and_eigenvectors": [
+   "고유값과 고유벡터",
+   "고윳값"
+  ],
+  "matrix_multiplication": [
+   "행렬 곱셈"
+  ],
+  "matrix_inverse": [
+   "역행렬"
+  ],
+  "determinant": [
+   "행렬식"
+  ],
+  "dot_product": [
+   "내적"
+  ],
+  "inner_product": [
+   "내적 공간"
+  ],
+  "linear_least_squares": [
+   "최소제곱법"
+  ],
+  "gaussian_elimination": [
+   "가우스 소거법"
+  ],
+  "lu_factorization": [
+   "LU 분해"
+  ],
+  "positive_definite_matrices": [
+   "양의 정부호 행렬"
+  ],
+  "singular_value_decomposition": [
+   "특이값 분해",
+   "SVD"
+  ],
+  "diagonalization": [
+   "대각화"
+  ],
+  "convex_optimization": [
+   "볼록 최적화"
+  ],
+  "convex_functions": [
+   "볼록 함수"
+  ],
+  "lagrange_multipliers": [
+   "라그랑주 승수법"
+  ],
+  "kkt_conditions": [
+   "KKT 조건"
+  ],
+  "loss_function": [
+   "손실 함수"
+  ],
+  "cross_validation": [
+   "교차 검증"
+  ],
+  "bias_variance_decomposition": [
+   "편향-분산 분해"
+  ],
+  "generalization": [
+   "일반화"
+  ],
+  "bagging": [
+   "배깅"
+  ],
+  "ada_boost": [
+   "에이다부스트"
+  ],
+  "lasso": [
+   "라쏘"
+  ],
+  "ridge_regression": [
+   "릿지 회귀"
+  ],
+  "kalman_filter": [
+   "칼만 필터"
+  ],
+  "particle_filter": [
+   "입자 필터"
+  ],
+  "markov_decision_process": [
+   "마르코프 결정 과정",
+   "MDP"
+  ],
+  "bellman_equations": [
+   "벨만 방정식"
+  ],
+  "policy_iteration": [
+   "정책 반복"
+  ],
+  "value_iteration": [
+   "가치 반복"
+  ],
+  "latent_dirichlet_allocation": [
+   "LDA",
+   "잠재 디리클레 할당"
+  ],
+  "dirichlet_process": [
+   "디리클레 과정"
+  ],
+  "gaussian_processes": [
+   "가우시안 프로세스"
+  ],
+  "complex_numbers": [
+   "복소수"
+  ],
+  "eulers_formula": [
+   "오일러 공식"
+  ],
+  "multiple_integrals": [
+   "다중적분"
+  ],
+  "line_integrals": [
+   "선적분"
+  ],
+  "np_completeness": [
+   "NP-완전"
+  ],
+  "asymptotic_complexity": [
+   "점근 복잡도",
+   "빅오"
+  ],
+  "propositional_logic": [
+   "명제 논리"
+  ],
+  "first_order_logic": [
+   "1차 논리",
+   "술어 논리"
+  ],
+  "turing_machines": [
+   "튜링 기계"
+  ],
+  "recurrent_neural_networks": [
+   "순환 신경망",
+   "RNN"
+  ],
+  "boltzmann_machines": [
+   "볼츠만 머신"
+  ],
+  "early_stopping": [
+   "조기 종료"
+  ],
+  "precision_recall": [
+   "정밀도와 재현율"
+  ],
+  "independent_component_analysis": [
+   "독립 성분 분석",
+   "ICA"
+  ],
+  "factor_analysis": [
+   "요인 분석"
+  ],
+  "conditional_independence": [
+   "조건부 독립"
+  ],
+  "loopy_belief_propagation": [
+   "루피 신뢰 전파"
+  ],
+  "variational_inference": [
+   "변분 추론"
+  ],
+  "importance_sampling": [
+   "중요도 샘플링"
+  ],
+  "monte_carlo_estimation": [
+   "몬테카를로 추정"
+  ],
+  "bootstrap": [
+   "부트스트랩"
+  ]
+ }
+}

@@ -9,7 +9,8 @@ def question(qid, concept, prompt, options, answer, explanation):
                 options=options, correct_answer=answer, explanation=explanation)
 
 
-def bank():
+def bank(concept_ids=()):
+    """검수된 문제 은행. concept_ids가 주어지면 데이터셋 개념의 자기 평가 문항을 덧붙인다."""
     rows = fixture("questions")
     rows += [
         question("d5", "computation_graph", "계산 그래프에서 y=x², z=y+1이면 z의 직접 입력은?",
@@ -37,6 +38,9 @@ def bank():
         question("r8", "function", "f(x)=x²에서 f(3)의 값은?", ["9", "6"], "9", "입력 3을 제곱합니다."),
         question("r9", "computation_graph", "y=x+2, z=3y에서 x=1이면 z는?", ["9", "5"], "9", "의존 순서대로 y=3, z=9를 계산합니다."),
     ]
+    # Metacademy·MOOCCubeX 개념: 데이터의 학습 목표·질문으로 만든 자기 평가 문항
+    from app.knowledge import datasets
+    rows += datasets.questions([c for c in concept_ids if datasets.owns(c)])
     return rows
 
 

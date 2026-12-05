@@ -45,3 +45,27 @@ python3 datasets/prepare_subset.py mooccubex datasets/raw/mooccubex-cs.sample �
 alembic -c app/knowledge/alembic.ini upgrade head
 python -m app.knowledge.storage
 ```
+
+## 서비스 카탈로그 빌드 (`build_catalog.py`)
+
+서비스는 내장 검증 카탈로그 외에 아래 데이터셋에서 지식 지도를 만든다. **AI로 그래프·문항을 생성하지 않는다.**
+
+| 데이터셋 | 사용 필드 | 결과 파일 | Git |
+|---|---|---|---|
+| Metacademy content `2654877` (CC BY-SA 3.0) | 제목·요약·학습 목표·질문·의존성(이유)·교재 위치 | `backend/app/knowledge/data/metacademy.json` | 커밋(출처·라이선스 표기 포함, 동일 조건 변경 허락) |
+| MOOCCubeX prerequisites (math/cs) | `ground_truth == 1`인 사람 주석 쌍만, 방향 c1 → c2 | `datasets/processed/mooccubex.json` | 커밋하지 않음(재배포 조건 미확인) |
+
+```sh
+git clone https://github.com/metacademy/metacademy-content.git datasets/raw/metacademy
+git -C datasets/raw/metacademy checkout 2654877392cea3857e9fa91ddf896a4a2f5361c8
+python3 datasets/build_catalog.py metacademy datasets/raw/metacademy --revision 2654877392cea3857e9fa91ddf896a4a2f5361c8
+
+curl -fL https://lfs.aminer.cn/misc/moocdata/data/mooccube2/prerequisites/math.json -o datasets/raw/mooccubex-math.json
+curl -fL https://lfs.aminer.cn/misc/moocdata/data/mooccube2/prerequisites/cs.json -o datasets/raw/mooccubex-cs.json
+python3 datasets/build_catalog.py mooccubex datasets/raw/mooccubex-math.json datasets/raw/mooccubex-cs.json
+```
+
+- 예상 학습 시간: Metacademy 핵심 교재 구간 중 가장 짧은 구간의 쪽수 × 4분(10~60분, 5분 단위). 쪽수가 없으면 20분. MOOCCubeX는 20분 고정. 모두 추정치다.
+- 진단·학습 확인 문항: 데이터의 학습 목표(goals)·질문(questions)을 그대로 쓴 **자기 평가** 문항이다.
+- 한국어 표시명·검색어: `backend/app/knowledge/data/ko_aliases.json`(팀 작성, 95개 태그).
+- 지도 크기: 목표에서 가까운 선수 개념부터 최대 15개(`MAX_NODES`).

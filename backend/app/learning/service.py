@@ -44,7 +44,19 @@ class LearningService:
     def get_lesson(self, concept_id: str) -> LessonResponse:
         mock_lesson = get_lesson_fixture(concept_id)
         if mock_lesson is None:
-            raise HTTPException(404, "Unknown lesson")
+            # Metacademy·MOOCCubeX 개념: 데이터의 요약·학습 목표·교재 위치로 학습 카드를 구성한다(AI 생성 없음).
+            from app.knowledge import datasets
+            external = datasets.lesson_for(concept_id)
+            if external is None:
+                raise HTTPException(404, "Unknown lesson")
+            content = LessonContentSchema.model_validate(external)
+            self.repo.save_question(content.question)
+            return LessonResponse(
+                concept_id=content.concept_id,
+                explanation=content.explanation,
+                examples=list(content.examples),
+                question=content.question.to_public(),
+            )
 
         prompt = (
             f"Create a concise Korean concept lesson with examples and one check question "
@@ -134,6 +146,11 @@ class LearningService:
                     return None
         except Exception:
             pass
+
+        from app.knowledge import datasets
+        external = datasets.graph_by_id(graph_id, graph_version)
+        if external is not None:
+            return external.model_dump(by_alias=True)
 
         graph = fixture("graph")
         if (graph_id, graph_version) == (graph["graph_id"], graph["version"]):
