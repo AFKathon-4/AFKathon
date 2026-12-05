@@ -11,6 +11,16 @@ import type {
   LearningCompletionLog,
 } from './types';
 
+let fallbackAttemptCounter = 0;
+
+function nextAttemptId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  fallbackAttemptCounter += 1;
+  return `attempt-${fallbackAttemptCounter}`;
+}
+
 export type LearningWorkspaceProps = {
   graph: Graph;
   path: Path;
@@ -76,10 +86,7 @@ export function LearningWorkspace({
     setError('');
     const elapsedSeconds = timerRef.current.stop();
     setLiveElapsedSeconds(elapsedSeconds);
-    const attemptId =
-      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : `attempt-${Date.now()}`;
+    const attemptId = nextAttemptId();
 
     try {
       const result = await adapter.answerLesson({
