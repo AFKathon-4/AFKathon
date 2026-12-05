@@ -31,3 +31,9 @@ bootstrap PR 병합 후 각자 main 최신 상태에서 `feat/knowledge`, `feat/
 1. 이 디렉터리의 내용을 Git 저장소 루트에 복사하고 chore/bootstrap 브랜치에서 `prompts/00-bootstrap.md` 전체를 에이전트에 전달한다. 기존 파일 보존. PR 리뷰 및 병합.
 2. 팀원 1~4에게 저장소 주소와 각각 `prompts/01-knowledge.md`, `02-diagnosis.md`, `03-navigation.md`, `04-learning.md` 전체를 전달한다. 동시에 작업한다.
 3. API 환경변수는 `docs/AI.md` 참조. 공통 AI/DB 연결 코드는 추가되었으나 실제 SDK 호출, DB migration 및 외부 데이터 import는 미검증/미구현 항목이다. Mock 모드는 키 없이 실행한다.
+
+## 미등록 학습 목표의 적응형 로드맵
+
+등록된 목표는 기존 카탈로그 경로를 사용합니다. 미등록 목표를 메인 화면에서 시작하면 FastAPI의 AI 로드맵을 호출합니다. 실제 AI는 백엔드에 `AI_PROVIDER=gemini`, `GEMINI_MODEL`, `GEMINI_API_KEY`를 설정하거나 기존 Vertex 설정을 사용합니다. 지속 세션이 필요하면 기존 Diagnosis 마이그레이션을 실행하고 `DIAGNOSIS_STORE=postgres` 및 `DATABASE_URL`을 설정합니다. 기본 메모리 모드에서는 백엔드 재시작 시 세션이 초기화됩니다.
+
+API 키 없이 `AI 로드맵 예시 체험`을 누르면 고정된 예시에서 같은 상태 변경을 확인할 수 있습니다. Pod 진단에서 `외부 요청을 전달하는 주소예요`를 선택하면 컨테이너가 선수 개념으로 추가됩니다. 이어 컨테이너 문항을 맞히면 Pod 학습으로 돌아갑니다. 화면에 표시된 학습 시간은 추정입니다.

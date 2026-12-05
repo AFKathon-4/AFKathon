@@ -3,6 +3,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.adaptive import router as adaptive
 from app.diagnosis.router import router as diagnosis
 from app.knowledge.router import router as knowledge
 from app.learning.router import router as learning
@@ -47,5 +48,5 @@ def validation(request, exc):
     )
 
 
-for router in [knowledge, diagnosis, navigation, learning]:
+for router in [knowledge, diagnosis, navigation, learning, adaptive]:
     app.include_router(router, prefix="/api/v1")

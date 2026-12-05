@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { api } from '../shared/api';
+import { api, ApiError } from '../shared/api';
 import type { Diagnosis, Graph, Path, Question, State } from '../shared/contracts';
 import { answerDiagnosis, remediate, startDiagnosis } from '../features/diagnosis';
+import { AdaptiveWorkspace, startAdaptive, type AdaptiveSession } from '../features/adaptive/AdaptiveWorkspace';
 import { generateGraph } from '../features/knowledge';
 import { KnowledgeSearch } from '../features/knowledge/KnowledgeSearch';
 import { LearningWorkspace, type EvaluationHandoff } from '../features/learning';
@@ -11,6 +12,7 @@ import { generatePath, recalculate } from '../features/navigation';
 
 export default function Home() {
   const [target, setTarget] = useState('연쇄법칙');
+  const [adaptive, setAdaptive] = useState<AdaptiveSession>();
   const [graph, setGraph] = useState<Graph>();
   const [diag, setDiag] = useState<Diagnosis>();
   const [path, setPath] = useState<Path>();
@@ -33,14 +35,39 @@ export default function Home() {
 
   async function startWithGraph(g: Graph) {
     const d = await startDiagnosis(crypto.randomUUID(), g);
+    setAdaptive(undefined);
     setGraph(g);
     setDiag(d);
     setPath(undefined);
     setPathDiff(null);
   }
 
+  async function openAdaptive(topic: string, demo = false) {
+    const generated = await startAdaptive(topic, demo);
+    setGraph(undefined);
+    setDiag(undefined);
+    setPath(undefined);
+    setPathDiff(null);
+    setShowCatalog(false);
+    setAdaptive(generated);
+  }
+
   async function start(t: string) {
-    const g = await generateGraph(t);
+    let g: Graph;
+    try {
+      g = await generateGraph(t);
+    } catch (failure) {
+      if (!(failure instanceof ApiError) || failure.status !== 404) throw failure;
+      try {
+        await openAdaptive(t);
+        return;
+      } catch (fallback) {
+        if (fallback instanceof ApiError && fallback.status === 501) {
+          throw new Error(`${failure.message} ${fallback.message}`);
+        }
+        throw fallback;
+      }
+    }
     await startWithGraph(g);
   }
 
@@ -105,6 +132,7 @@ export default function Home() {
       <section aria-label="학습 목표 입력">
         <input
           aria-label="목표 개념"
+          placeholder="예: 연쇄법칙, 쿠버네티스"
           value={target}
           onChange={(e) => setTarget(e.target.value)}
         />
@@ -114,6 +142,9 @@ export default function Home() {
         <button type="button" disabled={busy} onClick={() => run(() => start('연쇄법칙'))}>
           예시 데이터로 체험하기
         </button>
+        <button type="button" disabled={busy} onClick={() => run(() => openAdaptive('쿠버네티스 Service', true))}>
+          AI 로드맵 예시 체험
+        </button>
         <button type="button" disabled={busy} onClick={() => setShowCatalog((v) => !v)}>
           {showCatalog ? '개념 카탈로그 닫기' : '개념 카탈로그 · 출처 탐색'}
         </button>
@@ -122,6 +153,8 @@ export default function Home() {
       {error && <p role="alert">{error}</p>}
 
       {showCatalog && <KnowledgeSearch />}
+
+      {adaptive && <AdaptiveWorkspace key={adaptive.state.session_id} session={adaptive} disabled={busy} onChange={setAdaptive} />}
 
       {diag?.question && (
         <section aria-label="지식 진단">
