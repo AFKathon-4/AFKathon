@@ -59,3 +59,17 @@ def transaction(session_id: str, initial: dict | None = None):
         if row is not None and current is not None:
             row.state_version = current["state"]["state_version"]
             row.payload = current
+
+
+def stored_graph(graph_id: str, version: int):
+    if not use_postgres():
+        return None
+    from sqlalchemy import inspect
+    from app.knowledge.storage import KnowledgeGraph
+    with Session(engine()) as db:
+        # Graph generation currently permits catalog-only graphs, so a missing
+        # persisted snapshot is resolved against the versioned reviewed catalog.
+        if not inspect(db.connection()).has_table(KnowledgeGraph.__tablename__):
+            return None
+        row = db.get(KnowledgeGraph, (graph_id, version))
+        return copy.deepcopy(row.payload) if row is not None else None

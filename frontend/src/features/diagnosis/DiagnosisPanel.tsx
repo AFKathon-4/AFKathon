@@ -26,10 +26,13 @@ export function DiagnosisPanel({diagnosis,graph,busy=false,onAnswer,onUpdate}:Pr
     {diagnosis.state.mastery.map(item=><div key={item.concept_id}>
       <strong>{graph.nodes.find(n=>n.id===item.concept_id)?.name??item.concept_id}</strong>
       <span> · {labels[item.status]} · 근거 {item.evidence.length}건</span>
+      {item.evidence.length>0 && <details><summary>판단 근거</summary><ul>{item.evidence.map((e,i)=><li key={i}>{e.startsWith('manual:')?'사용자 직접 수정':'평가 기록 '+e}</li>)}</ul></details>
       {!q && onUpdate && <button type="button" disabled={busy}
         onClick={()=>onUpdate(item.concept_id,'needs_learning')}>복습하기</button>}
       {!q && onUpdate && <button type="button" disabled={busy}
         onClick={()=>onUpdate(item.concept_id,'unknown')}>미확인으로 변경</button>}
+      {!q && onUpdate && <button type="button" disabled={busy}
+        onClick={()=>onUpdate(item.concept_id,'mastered')}>습득으로 변경</button>}
     </div>)}
   </section>;
 }

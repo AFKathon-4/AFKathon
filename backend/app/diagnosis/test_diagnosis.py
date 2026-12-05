@@ -81,3 +81,36 @@ def test_backpropagation_and_restart():
     assert 3 <= s["remaining"] <= 5
     again = d.start(d.Start(session_id=s["state"]["session_id"], graph_id="backpropagation", graph_version=1))
     assert again == s
+
+
+def test_small_graphs_and_server_session():
+    for graph in ("function", "computation-graph", "derivative", "gradient"):
+        s = d.start(d.Start(graph_id=graph, graph_version=1))
+        assert s["state"]["session_id"]
+        assert 3 <= s["remaining"] <= 5
+        assert d.read_session(s["state"]["session_id"]) == s
+
+
+def test_learning_log_bridge():
+    from app.learning.router import service
+    s = begin()
+    for _ in range(3):
+        s = d.answer(attempt(s))
+    sid = s["state"]["session_id"]
+    lesson = service.get_lesson("chain_rule")
+    q = lesson.question
+    bad = Attempt(session_id=sid, concept_id=q.concept_id, question_id=q.question_id,
+                  answer=q.options[1], attempt_id=uuid4().hex)
+    result = service.submit_answer(bad)
+    assert not result.correct
+    req = d.Remediate(session_id=sid, concept_id=q.concept_id, attempt_id=bad.attempt_id)
+    extra = d.remediate(req)
+    assert extra["question"] is not None
+    assert status(extra, "chain_rule") == "needs_learning"
+    assert d.remediate(req) == extra
+    good = bad.model_copy(update={"answer":q.options[0],"attempt_id":uuid4().hex})
+    assert service.submit_answer(good).correct
+    sync = d.Remediate(session_id=sid, concept_id=q.concept_id, attempt_id=good.attempt_id)
+    updated = d.learning_result(sync)
+    assert status(updated, "chain_rule") == "mastered"
+    assert d.learning_result(sync) == updated

@@ -6,7 +6,8 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app.diagnosis.questions import ai_causes, ai_order, bank
-from app.diagnosis.storage import transaction
+from app.diagnosis.storage import transaction, stored_graph
+from app.diagnosis.storage import _memory as sessions
 from app.knowledge.catalog import catalog, target_graph
 from app.shared.ai.client import AIError
 from app.shared.contracts import Attempt, Edge, Status
@@ -15,9 +16,9 @@ router = APIRouter()
 
 
 class Start(BaseModel):
-    session_id: str = Field(min_length=1, max_length=128)
-    graph_id: str
-    graph_version: int
+    session_id: str | None = Field(default=None, min_length=1, max_length=128)
+    graph_id: str = Field(min_length=1, max_length=128)
+    graph_version: int = Field(ge=1)
 
 
 class Remediate(BaseModel):
@@ -34,6 +35,15 @@ class Patch(BaseModel):
 
 
 def load_graph(graph_id, version):
+    persisted = stored_graph(graph_id, version)
+    if persisted is not None:
+        from app.shared.contracts import Graph
+        from app.knowledge.catalog import checked_dag
+        graph = Graph.model_validate(persisted)
+        dag = checked_dag(graph.nodes, graph.edges)
+        if graph.target_id not in dag or (graph.graph_id, graph.version) != (graph_id, version):
+            raise HTTPException(409, "Invalid persisted graph")
+        return graph.model_dump(mode="json", by_alias=True)
     nodes, edges = catalog()
     for node in nodes:
         graph = target_graph(node.id, nodes, edges)
@@ -90,12 +100,21 @@ def initial_queue(graph):
             candidates = ai_order(candidates, graph)
     except AIError as exc:
         raise HTTPException(503, str(exc)) from None
-    count = min(len(candidates), 3 if graph["graph_id"] == "demo-chain-rule" else 5)
-    return copy.deepcopy(candidates[:count])
+    if graph["graph_id"] == "demo-chain-rule":
+        return copy.deepcopy(candidates[:3])
+    # Use distinct reviewed questions, including the target if a small graph has too few prerequisites.
+    chosen = candidates[:5]
+    if len(chosen) < 3:
+        used = {q["question_id"] for q in chosen}
+        extras = [q for q in bank() if q["concept_id"] in ordered and q["question_id"] not in used]
+        chosen += extras[:3-len(chosen)]
+    return copy.deepcopy(chosen)
 
 
 @router.post("/diagnosis/start")
 def start(body: Start):
+    if body.session_id is None:
+        body = body.model_copy(update={"session_id": uuid4().hex})
     with transaction(body.session_id) as existing:
         if existing is not None:
             s = existing["state"]
@@ -166,7 +185,12 @@ def record_learning_attempt(body: Attempt, correct: bool, explanation: str):
         s = require(session)
         previous = s["attempts"].get(body.attempt_id)
         if previous:
-            if previous["source"] != "learning" or previous["request"] != body.model_dump():
+            if previous["source"] == "learning_log":
+                old = previous["request"]
+                result = previous["response"]["result"]
+                if old["concept_id"] != body.concept_id or old["question_id"] != body.question_id or result["correct"] != correct:
+                    raise HTTPException(409, "Attempt mismatch")
+            elif previous["source"] != "learning" or previous["request"] != body.model_dump():
                 raise HTTPException(409, "Attempt mismatch")
             return copy.deepcopy(previous["response"])
         mark(s, body.concept_id, "mastered" if correct else "needs_learning", body.attempt_id)
@@ -177,18 +201,58 @@ def record_learning_attempt(body: Attempt, correct: bool, explanation: str):
         return response
 
 
+def sync_learning_log(session, body: Remediate):
+    """Import only a server-recorded Learning result; never trust client correctness."""
+    previous = session["attempts"].get(body.attempt_id)
+    if previous is not None:
+        if previous["source"] not in {"learning", "learning_log"} or previous["request"]["concept_id"] != body.concept_id:
+            raise HTTPException(409, "Attempt mismatch")
+        return previous["response"]
+    from app.learning.router import service
+    logs = service.get_session_records(body.session_id).attempts
+    log = next((x for x in logs if x.attempt_id == body.attempt_id), None)
+    if log is None or log.concept_id != body.concept_id:
+        raise HTTPException(409, "A recorded learning attempt for this concept is required")
+    question = service.repo.get_question(log.question_id, log.concept_id)
+    explanation = question.explanation if question else "서버에 기록된 학습 평가 결과를 반영했습니다."
+    mark(session, log.concept_id, "mastered" if log.correct else "needs_learning", log.attempt_id)
+    result = dict(correct=log.correct, explanation=explanation, concept_id=log.concept_id, attempt_id=log.attempt_id)
+    response = dict(snapshot(session), result=result)
+    session["attempts"][log.attempt_id] = dict(source="learning_log", request={
+        "session_id": body.session_id, "concept_id": log.concept_id, "question_id": log.question_id,
+        "attempt_id": log.attempt_id,
+    }, response=copy.deepcopy(response))
+    return response
+
+
+@router.post("/diagnosis/learning-result")
+def learning_result(body: Remediate):
+    with transaction(body.session_id) as session:
+        return copy.deepcopy(sync_learning_log(require(session), body))
+
+
+@router.get("/diagnosis/sessions/{session_id}")
+def read_session(session_id: str):
+    with transaction(session_id) as session:
+        return snapshot(require(session))
+
+
 @router.post("/diagnosis/remediate")
 def remediate(body: Remediate):
     with transaction(body.session_id) as session:
         s = require(session)
         attempt = s["attempts"].get(body.attempt_id)
+        if attempt is None:
+            sync_learning_log(s, body)
+            attempt = s["attempts"].get(body.attempt_id)
         if not attempt or attempt["response"]["result"]["correct"] or attempt["request"]["concept_id"] != body.concept_id:
             raise HTTPException(409, "A recorded incorrect attempt for this concept is required")
         if body.attempt_id in s["remediations"]:
             return copy.deepcopy(s["remediations"][body.attempt_id])
         parents = graph_parents(s, body.concept_id)
         statuses = {x["concept_id"]: x["status"] for x in s["state"]["mastery"]}
-        parents.sort(key=lambda c: statuses[c] != "mastered")
+        # Recheck uncertain gaps first; previously mastered concepts are still eligible.
+        parents.sort(key=lambda c: statuses[c] == "mastered")
         try:
             selected = ai_causes(body.concept_id, parents)
         except AIError as exc:

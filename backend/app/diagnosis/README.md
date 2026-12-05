@@ -18,3 +18,8 @@ Learning owner: after validating the answer on the server, call app.diagnosis.ro
 Frontend owner: import DiagnosisPanel from features/diagnosis and pass diagnosis, graph, busy, onAnswer and optional onUpdate. updateMastery returns State; rerun path calculation using it. Existing shell continues to use original API helpers until integrated.
 
 Tests: PYTHONPATH=. pytest -q app/diagnosis/test_diagnosis.py
+
+## Learning integration (updated)
+The current Learning service exposes recorded results via get_session_records. The existing /diagnosis/remediate now imports an actual recorded wrong answer automatically if Diagnosis has not recorded it yet. For correct answers use POST /diagnosis/learning-result with session_id, concept_id, attempt_id (no correctness field is accepted as evidence). Recalculate using the returned state. GET /diagnosis/sessions/{session_id} restores a session snapshot. The frontend exports applyLearningResult, getDiagnosis, and createDiagnosis (server-created random session ID). Existing startDiagnosis and legacy memory sessions import are preserved for compatibility. Cross-module integration still needs the app shell to call applyLearningResult after correct grading and mount DiagnosisPanel.
+
+The PostgreSQL adapter reads stored Knowledge graph versions when available, otherwise resolves the reviewed versioned catalog. No unverified arbitrary graph is accepted from the client. Actual PostgreSQL and Gemini tests require a configured environment.
