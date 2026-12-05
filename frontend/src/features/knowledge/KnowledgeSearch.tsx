@@ -26,10 +26,7 @@ export function KnowledgeSearch() {
       const concept = await getConcept(graph.target_id);
       setResult({graph, concept});
     } catch (failure) {
-      const message = failure instanceof Error ? failure.message : '';
-      setError(message.startsWith('API 404:')
-        ? '지원하지 않는 목표입니다. 연쇄법칙 또는 역전파를 검색해 보세요.'
-        : '그래프를 불러오지 못했습니다. 다시 시도해 주세요.');
+      setError(failure instanceof Error ? failure.message : '그래프를 불러오지 못했습니다. 다시 시도해 주세요.');
     } finally {
       setLoading(false);
     }
