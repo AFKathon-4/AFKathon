@@ -23,3 +23,10 @@ Tests: PYTHONPATH=. pytest -q app/diagnosis/test_diagnosis.py
 The current Learning service exposes recorded results via get_session_records. The existing /diagnosis/remediate now imports an actual recorded wrong answer automatically if Diagnosis has not recorded it yet. For correct answers use POST /diagnosis/learning-result with session_id, concept_id, attempt_id (no correctness field is accepted as evidence). Recalculate using the returned state. GET /diagnosis/sessions/{session_id} restores a session snapshot. The frontend exports applyLearningResult, getDiagnosis, and createDiagnosis (server-created random session ID). Existing startDiagnosis and legacy memory sessions import are preserved for compatibility. Cross-module integration still needs the app shell to call applyLearningResult after correct grading and mount DiagnosisPanel.
 
 The PostgreSQL adapter reads stored Knowledge graph versions when available, otherwise resolves the reviewed versioned catalog. No unverified arbitrary graph is accepted from the client. Actual PostgreSQL and Gemini tests require a configured environment.
+
+## Optional PostgreSQL integration test
+Use a dedicated disposable PostgreSQL database (not the deployed user database).
+```sh
+DIAGNOSIS_TEST_DATABASE_URL='postgresql+psycopg://user:password@localhost/test_db' PYTHONPATH=. pytest -q app/diagnosis/test_postgres.py
+```
+The test applies the Diagnosis migration, writes and rereads a unique session, checks attempt idempotency and removes only its own row. Without the dedicated URL it is explicitly skipped.
