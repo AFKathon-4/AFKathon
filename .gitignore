@@ -1,0 +1,17 @@
+.env
+.env.local
+.env.*.local
+node_modules/
+.next/
+__pycache__/
+.pytest_cache/
+.venv/
+*.pyc
+playwright-report/
+test-results/
+.env.*
+!.env.example
+/datasets/raw/
+/datasets/processed/
+*service-account*.json
+*credentials*.json

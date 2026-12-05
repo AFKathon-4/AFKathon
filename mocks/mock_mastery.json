@@ -1,0 +1,34 @@
+{
+  "session_id": "demo-session",
+  "graph_id": "demo-chain-rule",
+  "graph_version": 1,
+  "state_version": 1,
+  "mastery": [
+    {
+      "concept_id": "function",
+      "status": "mastered",
+      "evidence": [
+        "q1"
+      ]
+    },
+    {
+      "concept_id": "derivative",
+      "status": "mastered",
+      "evidence": [
+        "q2"
+      ]
+    },
+    {
+      "concept_id": "composite_function",
+      "status": "needs_learning",
+      "evidence": [
+        "q3"
+      ]
+    },
+    {
+      "concept_id": "chain_rule",
+      "status": "unknown",
+      "evidence": []
+    }
+  ]
+}

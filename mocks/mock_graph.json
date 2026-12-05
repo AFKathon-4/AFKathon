@@ -1,0 +1,57 @@
+{
+  "graph_id": "demo-chain-rule",
+  "version": 1,
+  "target_id": "chain_rule",
+  "nodes": [
+    {
+      "id": "function",
+      "name": "함수",
+      "estimated_minutes": 5
+    },
+    {
+      "id": "derivative",
+      "name": "미분",
+      "estimated_minutes": 10
+    },
+    {
+      "id": "composite_function",
+      "name": "합성함수",
+      "estimated_minutes": 10
+    },
+    {
+      "id": "chain_rule",
+      "name": "연쇄법칙",
+      "estimated_minutes": 15
+    }
+  ],
+  "edges": [
+    {
+      "from": "function",
+      "to": "derivative",
+      "kind": "required",
+      "evidence_status": "unverified",
+      "sources": []
+    },
+    {
+      "from": "function",
+      "to": "composite_function",
+      "kind": "required",
+      "evidence_status": "unverified",
+      "sources": []
+    },
+    {
+      "from": "derivative",
+      "to": "chain_rule",
+      "kind": "required",
+      "evidence_status": "unverified",
+      "sources": []
+    },
+    {
+      "from": "composite_function",
+      "to": "chain_rule",
+      "kind": "required",
+      "evidence_status": "unverified",
+      "sources": []
+    }
+  ]
+}

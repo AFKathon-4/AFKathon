@@ -1,0 +1,2 @@
+# Data ownership — team 1
+Sources: https://github.com/THU-KEG/MOOCCubeX ; https://github.com/metacademy/metacademy-application ; https://github.com/harrylclc/eaai17-cpr-recover . Verify actual availability, license, schemas and source version before downloading. Prefer small CS/math subsets. CPR-Recover is evaluation only. Keep raw/ and processed/ outside Git; commit scripts, manifest with source URL/version/license/checksum, small legally redistributable fixtures and reproducible import instructions. No data downloaded in bootstrap. Never label inferred edges as verified.

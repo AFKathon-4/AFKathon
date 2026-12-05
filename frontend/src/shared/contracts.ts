@@ -1,0 +1,10 @@
+export type Concept={id:string;name:string;estimated_minutes:number};
+export type Graph={graph_id:string;version:number;target_id:string;nodes:Concept[];edges:{from:string;to:string;kind:'required';evidence_status:'verified'|'inferred'|'unverified';sources:string[]}[]};
+export type Status='unknown'|'mastered'|'needs_learning';
+export type State={session_id:string;graph_id:string;graph_version:number;state_version:number;mastery:{concept_id:string;status:Status;evidence:string[]}[]};
+export type Path={session_id:string;graph_id:string;graph_version:number;state_version:number;path_version:number;target_id:string;ordered_concepts:string[];skipped_concepts:string[];baseline_minutes:number;estimated_minutes:number;estimated_savings_percent:number|null};
+export type Question={question_id:string;concept_id:string;prompt:string;options:string[]};
+export type Attempt={session_id:string;question_id:string;concept_id:string;answer:string;attempt_id:string};
+export type Result={correct:boolean;explanation:string;concept_id:string;attempt_id:string};
+export type Diagnosis={state:State;question:Question|null;remaining:number;result?:Result};
+export type Lesson={concept_id:string;explanation:string;examples:string[];question:Question};

@@ -1,0 +1,19 @@
+{
+  "session_id": "demo-session",
+  "graph_id": "demo-chain-rule",
+  "graph_version": 1,
+  "state_version": 1,
+  "path_version": 1,
+  "target_id": "chain_rule",
+  "ordered_concepts": [
+    "composite_function",
+    "chain_rule"
+  ],
+  "skipped_concepts": [
+    "function",
+    "derivative"
+  ],
+  "baseline_minutes": 40,
+  "estimated_minutes": 25,
+  "estimated_savings_percent": 37.5
+}
