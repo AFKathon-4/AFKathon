@@ -209,6 +209,9 @@ def concept_exists(concept_id: str) -> bool:
             return True
     except Exception:
         pass
+    from app.knowledge import datasets
+    if datasets.owns(concept_id):
+        return True
     graph = fixture("graph")
     return any(node["id"] == concept_id for node in graph.get("nodes", []))
 

@@ -49,6 +49,10 @@ def load_graph(graph_id, version):
         graph = target_graph(node.id, nodes, edges)
         if (graph.graph_id, graph.version) == (graph_id, version):
             return graph.model_dump(mode="json", by_alias=True)
+    from app.knowledge import datasets
+    external = datasets.graph_by_id(graph_id, version)
+    if external is not None:
+        return external.model_dump(mode="json", by_alias=True)
     if graph_id == "backpropagation-with-gradient" and version == 1:
         extra = Edge.model_validate({"from": "gradient", "to": "backpropagation",
                                      "kind": "required", "evidence_status": "inferred", "sources": []})
@@ -91,7 +95,7 @@ def initial_queue(graph):
     ordered = list(nx.topological_sort(dag))
     prerequisites = [c for c in ordered if c != graph["target_id"]]
     concepts = prerequisites or ordered
-    primary = {q["concept_id"]: q for q in bank() if not q["question_id"].startswith("r")}
+    primary = {q["concept_id"]: q for q in bank(ordered) if not q["question_id"].startswith("r")}
     candidates = [primary[c] for c in concepts if c in primary]
     if not candidates:
         raise HTTPException(422, "No reviewed diagnostic questions")
@@ -106,7 +110,7 @@ def initial_queue(graph):
     chosen = candidates[:5]
     if len(chosen) < 3:
         used = {q["question_id"] for q in chosen}
-        extras = [q for q in bank() if q["concept_id"] in ordered and q["question_id"] not in used]
+        extras = [q for q in bank(ordered) if q["concept_id"] in ordered and q["question_id"] not in used]
         chosen += extras[:3-len(chosen)]
     return copy.deepcopy(chosen)
 
@@ -257,7 +261,7 @@ def remediate(body: Remediate):
             selected = ai_causes(body.concept_id, parents)
         except AIError as exc:
             raise HTTPException(503, str(exc)) from None
-        questions = {q["concept_id"]: q for q in bank() if q["question_id"].startswith("r")}
+        questions = {q["concept_id"]: q for q in bank(selected) if q["question_id"].startswith("r")}
         s["queue"] = []
         for concept in selected:
             if concept in questions:

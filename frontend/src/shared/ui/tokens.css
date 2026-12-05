@@ -49,6 +49,24 @@
   --color-error-bg: #faebeb;
   --color-error-border: #ecb3b3;
 
+  /* ── 지식 지도(다크 패널) ── 나의 지식 의존성 그래프 전용. 상태 의미는 위 3색과 같고 어두운 배경용 변형이다. */
+  --map-bg: #1c1c1e;
+  --map-surface: #2a2a2d;
+  --map-surface-raised: #333337;
+  --map-hairline: #3a3a3e;
+  --map-text: #f5f5f7;
+  --map-text-muted: #a8a8ad;
+  --map-edge: #6e6e73;
+  --map-pending-border: #8e8e93;
+  --map-pending-bg: #2c2c2e;
+  --map-pending-text: #e5e5ea;
+  --map-needs-border: #e08a1e;
+  --map-needs-bg: #3d2a10;
+  --map-needs-text: #f5b65a;
+  --map-done-border: #1fa58f;
+  --map-done-bg: #10302b;
+  --map-done-text: #7fe0cc;
+
   /* ── 글꼴 ── */
   --font-sans: Inter, Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", "SF Mono", Menlo, Consolas, monospace;

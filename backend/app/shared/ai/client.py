@@ -26,7 +26,8 @@ def generate_json(prompt: str, schema: type[T], *, mock: dict | None = None) -> 
     try:
         from google import genai
         from google.genai import types
-        http = types.HttpOptions(timeout=20000)
+        # 지식 지도 생성처럼 출력이 긴 호출이 있어 기본 60초. AI_TIMEOUT_MS로 조정한다.
+        http = types.HttpOptions(timeout=int(os.getenv('AI_TIMEOUT_MS', '60000')))
         if mode == 'gemini':
             key = os.getenv('GEMINI_API_KEY', '').strip()
             if not key:
