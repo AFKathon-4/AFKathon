@@ -25,6 +25,8 @@ export type LearningWorkspaceProps = {
   graph: Graph;
   path: Path;
   adapter?: LearningAdapter;
+  /** Disable opening/answering lessons while remediation diagnosis is active. */
+  disabled?: boolean;
   /**
    * Callback for handing evaluation results off to Diagnosis (Team 2).
    * Learning never mutates mastery state directly.
@@ -37,6 +39,7 @@ export function LearningWorkspace({
   graph,
   path,
   adapter = httpLearningAdapter,
+  disabled = false,
   onEvaluationResult,
   onStartSharedDiagnosis,
 }: LearningWorkspaceProps) {
@@ -120,6 +123,8 @@ export function LearningWorkspace({
         setCompletedIds((prev) =>
           prev.includes(lesson.concept_id) ? prev : [...prev, lesson.concept_id],
         );
+      } else {
+        setLesson(null);
       }
 
       if (onEvaluationResult) {
@@ -146,17 +151,19 @@ export function LearningWorkspace({
 
   return (
     <section aria-label="개인화 학습 영역">
-      <h2>학습 진행</h2>
+      <h2>학습 경로 및 학습 진행</h2>
       <p>
-        목표 개념 포함 총 {graph.nodes.length}개 중 학습 대상 {path.ordered_concepts.length}개 ·
-        제외 {path.skipped_concepts.length}개 (경로 버전 {path.path_version})
-      </p>
-      <p>
-        예상 학습 시간: {formatEstimatedMinutes(path.estimated_minutes)} (기준{' '}
-        {path.baseline_minutes}분, 예상 절감{' '}
+        예상 {path.baseline_minutes}분 → {path.estimated_minutes}분 (절감{' '}
         {path.estimated_savings_percent !== null ? `${path.estimated_savings_percent}%` : 'N/A'})
       </p>
-      <p>실측 학습 시간: {formatDurationSeconds(totalActualSeconds)}</p>
+      <p>
+        경로 버전 {path.path_version} · 목표 포함 총 {graph.nodes.length}개 중 학습 대상{' '}
+        {path.ordered_concepts.length}개 · 제외 {path.skipped_concepts.length}개
+      </p>
+      <p>
+        예상 학습 시간: {formatEstimatedMinutes(path.estimated_minutes)} · 실측 학습 시간:{' '}
+        {formatDurationSeconds(totalActualSeconds)}
+      </p>
 
       <div aria-label="학습 개념 목록">
         {path.ordered_concepts.map((conceptId) => {
@@ -166,7 +173,7 @@ export function LearningWorkspace({
             <button
               key={conceptId}
               type="button"
-              disabled={busy}
+              disabled={busy || disabled}
               aria-pressed={selectedConceptId === conceptId}
               onClick={() => openLesson(conceptId)}
             >
@@ -180,7 +187,7 @@ export function LearningWorkspace({
 
       {error && <p role="alert">{error}</p>}
 
-      {lesson && (
+      {lesson && !disabled && (
         <article aria-label="개념 학습 카드">
           <h3>{conceptName(lesson.concept_id)}</h3>
           <p>현재 개념 실측 시간: {formatDurationSeconds(liveElapsedSeconds)}</p>

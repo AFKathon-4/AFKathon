@@ -5,12 +5,20 @@ services:
       POSTGRES_USER: gps
       POSTGRES_PASSWORD: gps
       POSTGRES_DB: gps
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gps -d gps"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     volumes:
       - pgdata:/var/lib/postgresql/data
   backend:
     build:
       context: .
       dockerfile: backend/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
       API_MODE: ${API_MODE:-mock}
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://gps:gps@postgres:5432/gps}
@@ -24,6 +32,8 @@ services:
     build:
       context: .
       dockerfile: frontend/Dockerfile
+    depends_on:
+      - backend
     environment:
       BACKEND_URL: http://backend:8000
     ports: ['3000:3000']

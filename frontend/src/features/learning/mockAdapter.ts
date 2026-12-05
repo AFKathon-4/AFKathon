@@ -113,6 +113,48 @@ const PRIVATE_LESSONS: Record<string, PrivateLessonFixture> = {
       explanation: '바깥 함수의 미분 3(2x + 1)²에 안쪽 함수의 미분 2를 곱한다.',
     },
   },
+  computation_graph: {
+    concept_id: 'computation_graph',
+    explanation: '계산 그래프는 수식의 연산을 노드로, 값의 의존성을 방향 간선으로 표현한 방향 비순환 그래프(DAG)다.',
+    examples: ['z = (x + y) · w → 덧셈 노드 a = x + y, 곱셈 노드 z = a · w', '곱셈 노드 국소 미분: ∂z/∂a = w, ∂z/∂w = a'],
+    question: {
+      question_id: 'lq_computation_graph',
+      concept_id: 'computation_graph',
+      prompt: '계산 그래프에서 각 연산 노드가 역전파를 위해 활용하는 핵심 값은?',
+      options: [
+        '해당 노드의 입력에 대한 출력의 국소 미분(local gradient)',
+        '모든 입력 변수의 평균값',
+      ],
+      correct_answer: '해당 노드의 입력에 대한 출력의 국소 미분(local gradient)',
+      explanation: '각 노드는 상류 기울기에 자신의 국소 미분을 곱해 하류로 전달한다.',
+    },
+  },
+  gradient: {
+    concept_id: 'gradient',
+    explanation: '그래디언트(∇f)는 다변수 함수의 각 입력 변수에 대한 편미분을 모은 벡터다.',
+    examples: ['f(x, y) = x² + 3y ⇒ ∇f(x, y) = (2x, 3)', '경사하강법 갱신: wᵢ ← wᵢ - η · (∂L/∂wᵢ)'],
+    question: {
+      question_id: 'lq_gradient',
+      concept_id: 'gradient',
+      prompt: 'f(x, y) = x² + 2xy의 그래디언트 ∇f(x, y)는?',
+      options: ['(2x + 2y, 2x)', '(2x, 2y)'],
+      correct_answer: '(2x + 2y, 2x)',
+      explanation: 'x에 대한 편미분은 2x + 2y, y에 대한 편미분은 2x이다.',
+    },
+  },
+  backpropagation: {
+    concept_id: 'backpropagation',
+    explanation: '역전파는 계산 그래프의 출력에서 입력 방향으로 연쇄법칙을 반복 적용해 모든 파라미터의 그래디언트를 계산한다.',
+    examples: ['∂L/∂w = (∂L/∂ŷ) · (∂ŷ/∂w)', '중간 노드의 상류 기울기를 재사용해 계산을 효율화한다.'],
+    question: {
+      question_id: 'lq_backpropagation',
+      concept_id: 'backpropagation',
+      prompt: '역전파 알고리즘이 계산 그래프를 출력에서 입력 방향으로 거슬러 올라가며 반복 적용하는 미분 법칙은?',
+      options: ['연쇄법칙(Chain Rule)', "로피탈의 정리(L'Hôpital's Rule)"],
+      correct_answer: '연쇄법칙(Chain Rule)',
+      explanation: '역전파는 상류 기울기와 국소 미분을 곱하는 연쇄법칙을 반복 적용한다.',
+    },
+  },
 };
 
 function sanitizePublicGraph(graph: Graph): Graph {
